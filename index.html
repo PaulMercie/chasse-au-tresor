@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<title>Code secret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --panel: #17171a;
+    --line: #2a2a2f;
+    --text: #ececec;
+    --muted: #8b8b93;
+    --accent: #e8b04b;
+    --ok: #34d07b;
+    --ko: #ff4b4b;
+    --sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--text);
+    background: var(--bg);
+    padding: max(28px, env(safe-area-inset-top)) 18px max(36px, env(safe-area-inset-bottom));
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* subtle grid texture */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  }
+  main { position: relative; z-index: 1; max-width: 440px; margin: 0 auto; }
+
+  header { margin: 6px 0 28px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 16px; line-height: 1.5; margin: 0; }
+
+  /* code display */
+  .code {
+    display: flex; justify-content: space-between; gap: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 14px; margin-bottom: 26px;
+    position: sticky; top: 12px; z-index: 5;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    transition: border-color .4s, box-shadow .4s;
+  }
+  .code.done { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(52,208,123,.12), 0 10px 30px rgba(0,0,0,.45); }
+  .slot {
+    flex: 1; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 26px;
+    color: #3a3a40; padding: 4px 0; border-bottom: 2px solid #2e2e34;
+    transition: color .35s, border-color .35s, transform .35s;
+  }
+  .slot.on { color: var(--text); border-color: var(--accent); animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 18px 16px 20px; margin-bottom: 14px;
+    transition: border-color .4s;
+  }
+  .card.solved { border-color: rgba(52,208,123,.5); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .num { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .status {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px;
+    transition: all .3s;
+  }
+  .card.solved .status { color: var(--ok); border-color: rgba(52,208,123,.5); background: rgba(52,208,123,.08); }
+  .riddle { font-size: 16.5px; line-height: 1.55; margin: 0 0 18px; }
+  .riddle ul { margin: 0; padding-left: 0; list-style: none; }
+  .riddle li { position: relative; padding-left: 18px; margin-bottom: 8px; }
+  .riddle li::before { content: "—"; position: absolute; left: 0; color: var(--accent); }
+  .riddle strong { font-weight: 600; color: var(--accent); }
+
+  .digits { display: flex; gap: 10px; }
+  .digit {
+    width: 54px; height: 64px; border-radius: 12px;
+    border: 2px solid var(--line); background: #101012;
+    color: var(--text); font: 700 28px var(--mono); text-align: center;
+    caret-color: var(--accent); outline: none; padding: 0;
+    transition: border-color .25s, box-shadow .25s, background .25s;
+  }
+  .digit:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(232,176,75,.15); }
+  .digit.ok {
+    border-color: var(--ok); background: rgba(52,208,123,.1); color: var(--ok);
+    box-shadow: 0 0 0 4px rgba(52,208,123,.18), 0 0 24px rgba(52,208,123,.45);
+    animation: pop .45s cubic-bezier(.3,1.6,.5,1);
+  }
+  .digit.ko {
+    border-color: var(--ko); background: rgba(255,75,75,.1); color: var(--ko);
+    box-shadow: 0 0 0 4px rgba(255,75,75,.18), 0 0 24px rgba(255,75,75,.45);
+    animation: shake .45s;
+  }
+  @keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
+  }
+
+  .hidden { display: none !important; }
+  .reveal { animation: rise .6s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  .question h2, .clue h2 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 8px; }
+  .question p { color: var(--muted); margin: 0 0 16px; font-size: 15.5px; line-height: 1.5; }
+  .answer {
+    width: 100%; padding: 15px 16px; border-radius: 12px; font: 500 16px var(--sans);
+    background: #101012; color: var(--text); border: 2px solid var(--line); outline: none;
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .answer:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(232,176,75,.15); }
+  .answer.ko { border-color: var(--ko); box-shadow: 0 0 0 4px rgba(255,75,75,.18); animation: shake .45s; }
+  .answer.ok { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(52,208,123,.18), 0 0 24px rgba(52,208,123,.4); }
+  .btn {
+    margin-top: 12px; width: 100%; padding: 15px; border: 0; border-radius: 12px; cursor: pointer;
+    font: 600 16px var(--sans); color: #111; background: var(--accent);
+    transition: transform .15s, filter .15s;
+  }
+  .btn:active { transform: scale(.98); filter: brightness(.95); }
+  .hint { min-height: 22px; margin-top: 12px; font-size: 14.5px; color: var(--muted); }
+
+  .clue { border-color: var(--accent); padding: 24px 18px 26px; }
+  .clue .eyebrow { margin-bottom: 10px; }
+  .clue-text { font-size: 19px; line-height: 1.6; margin: 8px 0 0; white-space: pre-line; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<main>
+  <header>
+    <div class="eyebrow">Chasse au trésor · Étape 0</div>
+    <h1>Joyeux anniversaire.</h1>
+    <p class="sub">Pour débloquer le premier indice, il te faut un code à 6 chiffres. Chaque énigme t'en donne une partie.</p>
+  </header>
+
+  <!-- ÉTAPE 1 : le code -->
+  <section id="step1">
+    <div class="code" id="code"></div>
+
+    <div class="card">
+      <div class="card-head"><span class="num">Énigme 01</span><span class="status">À résoudre</span></div>
+      <div class="riddle">Je suis le nombre de lettres du mot qui décrit ce que nous avons décidé de redevenir, auquel tu ajoutes le nombre de personnes qui composent notre duo.</div>
+      <div class="digits" data-digits="0"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="num">Énigme 02</span><span class="status">À résoudre</span></div>
+      <div class="riddle">Je suis un chiffre.<br>Multiplie-moi par 4.<br>Ajoute 6 au résultat.<br>Divise le tout par 2.<br>Tu obtiendras 17.<br><strong>Qui suis-je ?</strong></div>
+      <div class="digits" data-digits="1"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="num">Énigme 03</span><span class="status">À résoudre</span></div>
+      <div class="riddle"><ul>
+        <li>Mon premier chiffre est le nombre de boissons dorées présentes ici.</li>
+        <li>Mon deuxième chiffre ne vaut rien lorsqu'il est seul.</li>
+        <li>Mon troisième chiffre est identique au premier.</li>
+        <li>Mon dernier chiffre est le nombre de côtés d'un hexagone.</li>
+      </ul></div>
+      <div class="digits" data-digits="2"></div>
+    </div>
+  </section>
+
+  <!-- ÉTAPE 2 : la signification -->
+  <section id="step2" class="hidden">
+    <div class="card question">
+      <div class="eyebrow">Code trouvé</div>
+      <h2 id="questionTitle"></h2>
+      <p id="questionText"></p>
+      <input id="answer" class="answer" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Ta réponse…">
+      <button id="submit" class="btn">Valider</button>
+      <div class="hint" id="hint"></div>
+    </div>
+  </section>
+
+  <!-- ÉTAPE 3 : le premier indice -->
+  <section id="step3" class="hidden">
+    <div class="card clue">
+      <div class="eyebrow">Indice n°1</div>
+      <h2>C'est parti.</h2>
+      <p class="clue-text" id="clueText"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ==================================================================
+   ✏️  CONFIG — c'est ici qu'on personnalise
+   ================================================================== */
+const CONFIG = {
+  // Affiché une fois les 6 chiffres trouvés
+  questionTitle: "Bien joué.",
+  question: "Maintenant, à quoi correspondent ces chiffres ?",
+
+  // Mots-clés acceptés (accents / majuscules ignorés). Un seul suffit.
+  answerKeywords: [
+    "couple", "debut", "histoire", "aventure", "ensemble", "relation",
+    "nous", "notre", "nos", "on s est", "remis", "remise", "amoureux", "love",
+  ],
+
+  // Messages si la réponse est fausse (tirés au hasard)
+  wrongMessages: [
+    "Non. Réfléchis encore.",
+    "Pas tout à fait…",
+    "Tu sais très bien ce que c'est.",
+  ],
+
+  // Le premier indice de la chasse au trésor
+  firstClue: "Ton premier indice ici…",
+};
+
+/* ==================================================================
+   Logique
+   ================================================================== */
+const CODE = atob("ODcyMDI2").split("");
+const GROUPS = [[0], [1], [2, 3, 4, 5]];
+
+const inputs = [];
+const solved = new Array(CODE.length).fill(false);
+
+GROUPS.forEach((idxs, g) => {
+  const box = document.querySelector(`[data-digits="${g}"]`);
+  idxs.forEach(i => {
+    const el = document.createElement("input");
+    el.className = "digit";
+    el.type = "text";
+    el.inputMode = "numeric";
+    el.pattern = "[0-9]*";
+    el.maxLength = 1;
+    el.autocomplete = "off";
+    el.setAttribute("aria-label", `Chiffre ${i + 1}`);
+    el.dataset.i = i;
+    box.appendChild(el);
+    inputs[i] = el;
+  });
+});
+
+// Code display: 6 slots in a row
+const codeEl = document.getElementById("code");
+const slots = CODE.map(() => {
+  const s = document.createElement("span");
+  s.className = "slot"; s.textContent = "·";
+  codeEl.appendChild(s); return s;
+});
+
+function nextUnsolved(from) {
+  for (let k = 1; k <= CODE.length; k++) {
+    const j = (from + k) % CODE.length;
+    if (!solved[j]) return j;
+  }
+  return -1;
+}
+function vibrate(p) { if (navigator.vibrate) navigator.vibrate(p); }
+
+inputs.forEach(el => {
+  const i = +el.dataset.i;
+  el.addEventListener("input", () => {
+    const v = el.value.replace(/\D/g, "").slice(-1);
+    el.value = v;
+    if (!v) return;
+    el.classList.remove("ok", "ko");
+    void el.offsetWidth;
+    if (v === CODE[i]) {
+      solved[i] = true;
+      el.classList.add("ok");
+      el.readOnly = true;
+      slots[i].textContent = v; slots[i].classList.add("on");
+      vibrate(30);
+      checkGroups();
+      const n = nextUnsolved(i);
+      if (n === -1) return finishCode();
+      const sameGroup = GROUPS.find(gr => gr.includes(i)).includes(n);
+      if (sameGroup) setTimeout(() => inputs[n].focus(), 150);
+      else el.blur();
+    } else {
+      el.classList.add("ko");
+      vibrate([60, 40, 60]);
+      setTimeout(() => { el.value = ""; el.classList.remove("ko"); }, 700);
+    }
+  });
+  el.addEventListener("focus", () => { if (!solved[i]) el.select(); });
+});
+
+function checkGroups() {
+  GROUPS.forEach((idxs, g) => {
+    const card = document.querySelector(`[data-digits="${g}"]`).closest(".card");
+    if (idxs.every(i => solved[i]) && !card.classList.contains("solved")) {
+      card.classList.add("solved");
+      card.querySelector(".status").textContent = "Résolue ✓";
+      burstAt(card);
+    }
+  });
+}
+
+function finishCode() {
+  document.activeElement && document.activeElement.blur();
+  codeEl.classList.add("done");
+  confetti(120);
+  vibrate([40, 60, 40, 60, 120]);
+  setTimeout(() => {
+    const s2 = document.getElementById("step2");
+    s2.classList.remove("hidden"); s2.classList.add("reveal");
+    s2.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 900);
+}
+
+// Step 2
+document.getElementById("questionTitle").textContent = CONFIG.questionTitle;
+document.getElementById("questionText").textContent = CONFIG.question;
+const answer = document.getElementById("answer");
+const hint = document.getElementById("hint");
+
+function norm(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+          .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function check() {
+  const a = norm(answer.value);
+  if (!a) return;
+  // keyword must start a word ("remis" matches "remise", "nos" doesn't match "pronostic")
+  const ok = CONFIG.answerKeywords.some(k => (" " + a).includes(" " + norm(k)));
+  if (ok) {
+    answer.blur();
+    hint.textContent = "";
+    answer.classList.remove("ko"); answer.classList.add("ok");
+    confetti(200);
+    vibrate([60, 50, 60, 50, 200]);
+    setTimeout(() => {
+      document.getElementById("step1").classList.add("hidden");
+      document.getElementById("step2").classList.add("hidden");
+      const s3 = document.getElementById("step3");
+      s3.classList.remove("hidden"); s3.classList.add("reveal");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 1100);
+  } else {
+    answer.classList.remove("ko"); void answer.offsetWidth; answer.classList.add("ko");
+    hint.textContent = CONFIG.wrongMessages[Math.floor(Math.random() * CONFIG.wrongMessages.length)];
+    vibrate([60, 40, 60]);
+  }
+}
+document.getElementById("submit").addEventListener("click", check);
+answer.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+
+document.getElementById("clueText").textContent = CONFIG.firstClue;
+
+/* ---------- Confetti (sobre) ---------- */
+const cv = document.getElementById("confetti");
+const ctx = cv.getContext("2d");
+let parts = [], running = false;
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener("resize", resize); resize();
+const COLORS = ["#e8b04b", "#ececec", "#34d07b", "#f5d38f"];
+
+function spawn(x, y, n, spread, power) {
+  for (let k = 0; k < n; k++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * spread;
+    const v = power * (.5 + Math.random());
+    parts.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      w: (3 + Math.random() * 4) * devicePixelRatio, h: (6 + Math.random() * 6) * devicePixelRatio,
+      c: COLORS[Math.floor(Math.random() * COLORS.length)],
+      rot: Math.random() * 6, vr: (Math.random() - .5) * .3, life: 1,
+    });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function confetti(n) {
+  spawn(cv.width * .15, cv.height, n / 2, 1.0, 24 * devicePixelRatio);
+  spawn(cv.width * .85, cv.height, n / 2, 1.0, 24 * devicePixelRatio);
+}
+function burstAt(el) {
+  const r = el.getBoundingClientRect(), d = devicePixelRatio;
+  spawn((r.left + r.width / 2) * d, (r.top + 24) * d, 24, 2.4, 8 * d);
+}
+function tick() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const g = .45 * devicePixelRatio;
+  parts = parts.filter(p => p.life > 0 && p.y < cv.height + 50);
+  parts.forEach(p => {
+    p.vy += g; p.vx *= .99; p.vy *= .99;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= .006;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.5));
+    ctx.fillStyle = p.c; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  });
+  if (parts.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+}
+</script>
+</body>
+</html>
